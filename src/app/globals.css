@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+@theme {
+  --color-page: #101014;
+  --color-surface: #1c1c21;
+  --color-raised: #28282f;
+  --color-ink: #f7f3ec;
+  --color-muted: #a8a4a0;
+
+  /* El degradado del colibrí: rojo a mandarina. */
+  --color-accent: #ff4d55;
+  --color-sun: #ff8a3d;
+
+  /* La paleta vintage de la app. */
+  --color-teal: #44aaaa;
+  --color-mustard: #eecc44;
+  --color-denim: #5577bb;
+  --color-leaf: #779944;
+  --color-brick: #aa2828;
+  --color-rust: #bb5520;
+
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+
+  --animate-hover-bird: hover-bird 3.2s ease-in-out infinite;
+  --animate-bar: bar 0.9s ease-in-out infinite alternate;
+  --animate-disc: spin 4s linear infinite;
+
+  @keyframes hover-bird {
+    50% {
+      transform: translateY(-10px) rotate(-3deg);
+    }
+  }
+  @keyframes bar {
+    from {
+      transform: scaleY(0.25);
+    }
+  }
+}
+
+html {
+  color-scheme: dark;
+}
+
+/* Con el reproductor abierto, la página de detrás no se desplaza. */
+body:has([aria-label="Reproductor"]) {
+  overflow: hidden;
+}
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff30 transparent;
+  }
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2 {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+button {
+  cursor: pointer;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-sun);
+    outline-offset: 2px;
+  }
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-page);
+}
+
+/* Barra de progreso y de volumen: línea fina; el punto aparece al acercarse. */
+.slider {
+  --fill: 0%;
+  appearance: none;
+  height: 16px;
+  background: linear-gradient(to right, var(--color-ink) var(--fill), #f7f3ec40 var(--fill)) center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  opacity: 0;
+}
+
+.slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-ink);
+  opacity: 0;
+}
+
+.slider:hover,
+.slider:focus-visible {
+  --color-ink: var(--color-accent);
+}
+
+.slider:hover::-webkit-slider-thumb,
+.slider:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+}
+
+.slider:hover::-moz-range-thumb,
+.slider:focus-visible::-moz-range-thumb {
+  opacity: 1;
+}
+
+/* En táctil no hay hover: el punto queda siempre visible. */
+@media (hover: none) {
+  .slider::-webkit-slider-thumb {
+    opacity: 1;
+  }
+  .slider::-moz-range-thumb {
+    opacity: 1;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* Safari anterior a 18.2 no entiende scrollbar-width. */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Surcos de un disco de vinilo. */
+.vinyl {
+  background:
+    radial-gradient(circle, #101014 0 3%, transparent 3.5%),
+    radial-gradient(circle, var(--tint, #ff4d55) 0 19%, transparent 19.5%),
+    repeating-radial-gradient(circle, #0a0a0c 0 2px, #222228 3px, #0a0a0c 4px);
+}
+
+/* Brillo que gira con el disco, para que se note el movimiento. */
+.vinyl::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(transparent 0 8%, #ffffff24 12%, transparent 17% 58%, #ffffff17 62%, transparent 67%);
+}
+
+/* El aviso de servidor dormido solo aparece si la carga se alarga. */
+.late {
+  animation: late 0s 5s both;
+}
+
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Reproductor a pantalla completa. La portada va aparte (fixed), así que las medidas se comparten aquí:
+ * --np-m es su lado en celular; en escritorio hay dos columnas centradas de --np-w.
+ */
+:root {
+  --np-m: min(calc(100vw - 2rem), 42dvh);
+  --np-w: max(20rem, min(40vw, 34rem, calc(100dvh - 17rem)));
+  --np-gap: 3rem;
+  --np-stack: calc(var(--np-w) + 10.75rem);
+  --np-left: calc((100vw - var(--np-w) * 2 - var(--np-gap)) / 2);
+  --np-top: max(1rem, calc((100dvh - var(--np-stack)) / 2));
+}

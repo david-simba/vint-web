@@ -1,0 +1,138 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { player, usePlayer } from "@/shared/store/player";
+import type { LyricLine, Track } from "@/shared/types";
+import { lyricsQuery } from "../queries";
+import { Loading } from "@/shared/components/ui/Loading";
+import { Empty, ErrorState } from "@/shared/components/ui/States";
+
+// Los mismos tiempos y opacidades que la app de Android.
+const SCROLL_MS = 600;
+const ACTIVE_OFFSET = 120;
+const RESUME_MS = 3000;
+
+const fade = (top: number, bottom: number) => {
+  const mask = `linear-gradient(transparent, #000 ${top}px, #000 calc(100% - ${bottom}px), transparent)`;
+  return { maskImage: mask, WebkitMaskImage: mask };
+};
+
+const NO_LINES: LyricLine[] = [];
+
+function useLyrics(track: Track) {
+  const request = useQuery(lyricsQuery(track));
+  const lines = request.data?.lines ?? NO_LINES;
+  // El selector devuelve la línea, no el tiempo: solo se redibuja al cambiar de verso.
+  const active = usePlayer((s) => lines.findLastIndex((l) => l.timeMs <= s.time * 1000));
+  return { ...request, lines, active };
+}
+
+/** Desliza la caja hasta que la línea `index` quede a `offset` píxeles del borde superior. */
+function useGlide(index: number, offset: number, paused = false) {
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el || paused) return;
+    const from = el.scrollTop;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+    let start: number | undefined;
+    const step = (now: number) => {
+      start ??= now;
+      const t = still ? 1 : Math.min(1, (now - start) / SCROLL_MS);
+      // Se mide en cada cuadro: las líneas cambian de alto mientras tanto.
+      const line = el.querySelector<HTMLElement>(`[data-line="${Math.max(0, index)}"]`);
+      const to = line ? Math.min(Math.max(0, line.offsetTop - offset), el.scrollHeight - el.clientHeight) : 0;
+      el.scrollTop = from + (to - from) * (1 - (1 - t) ** 3);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [index, offset, paused]);
+
+  return box;
+}
+
+const tone = (i: number, active: number) => (i === active ? "opacity-100" : i > active ? "opacity-55" : "opacity-30");
+
+/** Letra a pantalla completa: tocar una línea salta a ella. */
+export function Lyrics({ track }: { track: Track }) {
+  const { lines, active, error, isPending, refetch } = useLyrics(track);
+  // Si la persona desliza, el seguimiento espera un momento antes de volver.
+  const [touched, setTouched] = useState(0);
+  const paused = touched > 0;
+  const box = useGlide(active, ACTIVE_OFFSET, paused);
+  const hold = () => setTouched((n) => n + 1);
+
+  useEffect(() => {
+    if (!touched) return;
+    const timer = setTimeout(() => setTouched(0), RESUME_MS);
+    return () => clearTimeout(timer);
+  }, [touched]);
+
+  if (isPending) return <Loading />;
+  if (error) return <ErrorState error={error} retry={refetch} />;
+  if (!lines.length) return <Empty>No hay letra sincronizada para esta canción.</Empty>;
+
+  return (
+    <div className="relative">
+      <div ref={box} onWheel={hold} onTouchMove={hold} className="no-scrollbar relative h-[60dvh] overflow-y-auto pt-4 pb-30 lg:h-[calc(var(--np-stack)-4rem)]" style={fade(56, 72)}>
+        {lines.map((line, i) => (
+          <button
+            key={i}
+            type="button"
+            data-line={i}
+            aria-current={i === active ? "true" : undefined}
+            onClick={() => {
+              setTouched(0);
+              player.seek(line.timeMs / 1000);
+            }}
+            className={`block w-full text-left text-2xl font-extrabold tracking-tight transition-[opacity,padding] duration-400 hover:opacity-100 ${
+              i === active ? "py-4" : "py-2"
+            } ${tone(i, active)}`}
+          >
+            {line.text || "♪"}
+          </button>
+        ))}
+      </div>
+      {paused && active >= 0 && (
+        <button type="button" onClick={() => setTouched(0)} className="absolute bottom-4 left-1/2 w-max -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-sm font-bold text-page shadow-xl">
+          Volver a la línea actual
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Tarjeta del panel derecho: la línea anterior arriba, la actual respira. */
+export function LyricsCard({ track }: { track: Track }) {
+  const { lines, active } = useLyrics(track);
+  const box = useGlide(active - 1, 0);
+  if (!lines.length) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => player.setExpanded(true, "lyrics")}
+      className="mt-4 block w-full rounded-xl bg-[color-mix(in_srgb,var(--tint)_70%,#101014)] p-4 text-left"
+    >
+      <span className="block text-sm font-extrabold">Letra</span>
+      <div ref={box} className="relative mt-1 block h-60 overflow-hidden" style={fade(active > 1 ? 44 : 0, 52)}>
+        {lines.map((line, i) => (
+          <span
+            key={i}
+            data-line={i}
+            className={`block text-xl leading-tight font-extrabold tracking-tight transition-[opacity,padding] duration-400 ${
+              i === active ? "py-4" : "py-1.5"
+            } ${tone(i, active)}`}
+          >
+            {line.text || "♪"}
+          </span>
+        ))}
+        <span className="block h-44" />
+      </div>
+    </button>
+  );
+}

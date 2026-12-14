@@ -1,7 +1,7 @@
 import { Download } from "lucide-react";
 import { buttonStyle } from "@/shared/components/ui/Button";
 
-const DOWNLOAD_URL = "https://ds-studio-ec.vercel.app/vint-beats#descargar";
+const DOWNLOAD_URL = "/app";
 
 /** Invita a instalar la app. Abre en otra pestaña para no cortar lo que está sonando. */
 export function AppBanner() {

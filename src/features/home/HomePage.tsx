@@ -3,6 +3,7 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { ByStudio } from "@/shared/components/ByStudio";
 import { Moods } from "@/shared/components/Moods";
 import { buttonStyle } from "@/shared/components/ui/Button";
 import { Section } from "@/shared/components/ui/Heading";
@@ -73,6 +74,10 @@ function Home() {
           <Moods limit={8} />
         </Section>
       )}
+      {/* En escritorio la firma va junto al logo. */}
+      <footer className="mt-12 text-center lg:hidden">
+        <ByStudio />
+      </footer>
     </>
   );
 }

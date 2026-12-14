@@ -59,10 +59,12 @@ body {
   font-family: var(--font-sans);
 }
 
-h1,
-h2 {
-  font-weight: 800;
-  letter-spacing: -0.03em;
+@layer base {
+  h1,
+  h2 {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
 }
 
 button {

@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { searchQuery, type SearchTab } from "./queries";
 import { useRouter, useSearchParams } from "next/navigation";
+import { player } from "@/shared/store/player";
 import { Moods } from "@/shared/components/Moods";
 import { SearchBox } from "@/shared/components/SearchBox";
 import { AlbumCard, ArtistCard } from "@/shared/components/cards/Card";
@@ -42,7 +43,8 @@ function Results({ query, tab }: { query: string; tab: SearchTab }) {
   if (error) return <ErrorState error={error} retry={refetch} />;
   if (!data?.items.length) return <Empty>No encontré nada para «{query}».</Empty>;
 
-  if (data.tab === "songs") return <TrackList tracks={[...data.items]} />;
+  // Los demás resultados no entran en la cola: después de la elegida suenan sus relacionadas.
+  if (data.tab === "songs") return <TrackList tracks={[...data.items]} onPlay={(i) => player.play([data.items[i]])} />;
   return (
     <Grid>
       {data.tab === "artists"

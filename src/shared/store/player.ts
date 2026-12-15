@@ -95,7 +95,8 @@ function load() {
 async function extendQueue() {
   const { queue, index, repeat } = get();
   const last = queue.at(-1);
-  if (!last || repeat !== "off" || index < queue.length - 2) return;
+  // Con una sola canción no hay nada que repetir en la lista: igual se buscan relacionadas.
+  if (!last || (repeat !== "off" && queue.length > 1) || index < queue.length - 2) return;
   try {
     const { tracks } = await getQueryClient().fetchQuery(queueQuery(last.id));
     // La cola pudo cambiar mientras esperábamos.

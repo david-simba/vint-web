@@ -7,6 +7,7 @@ import { useState } from "react";
 import { createPlaylist } from "@/shared/lib/promptPlaylist";
 import { useLibrary } from "@/shared/store/library";
 import { Cover } from "@/shared/components/ui/Cover";
+import { SupportCreator } from "@/shared/components/SupportCreator";
 
 type Filter = "all" | "playlists" | "albums" | "artists";
 
@@ -105,6 +106,7 @@ export function LibraryPanel({ className = "" }: { className?: string }) {
       <Link href="/import" title="Importar playlist" className="m-3 flex items-center justify-center gap-2 rounded-full bg-raised p-2.5 text-sm font-bold hover:bg-ink/20">
         <Download className="size-4" /> <span className="hidden xl:inline">Importar playlist</span>
       </Link>
+      <SupportCreator compact className="mx-3 mb-3" />
     </aside>
   );
 }

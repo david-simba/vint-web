@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/shared/components/ui/Button";
+import { SupportCreator } from "@/shared/components/SupportCreator";
 import { Title } from "@/shared/components/ui/Heading";
 import { library, useLibrary } from "@/shared/store/library";
 import { player } from "@/shared/store/player";
@@ -32,6 +33,7 @@ export function ProfilePage() {
       <Button className="mt-4" onClick={clear}>
         Borrar mis datos
       </Button>
+      <SupportCreator className="mt-10" />
     </>
   );
 }

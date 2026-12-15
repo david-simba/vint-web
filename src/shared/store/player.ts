@@ -99,6 +99,20 @@ function skip() {
   else room?.({ type: "pause", position: 0 });
 }
 
+/** Pide a la sala añadir la canción y le dice al usuario qué pasó con ella. */
+function enqueue(track: Track, where: "play" | "next" | "end") {
+  const { queue, index } = get();
+  const at = queue.findIndex((t) => t.id === track.id);
+  if (!queue.length) {
+    room?.({ type: "add", track });
+    return set({ notice: "Canción puesta en la sala" });
+  }
+  if (at === index) return set({ notice: "Esa canción ya está sonando" });
+  if (at >= 0 && where === "end") return set({ notice: "Ya está en la cola de la sala" });
+  room?.({ type: "add", track, next: where !== "end" });
+  set({ notice: where === "end" ? "Añadida a la cola de la sala" : "Canción puesta en la cola, suena a continuación" });
+}
+
 function position() {
   return yt?.getCurrentTime() || 0;
 }
@@ -192,7 +206,7 @@ export const player = {
   play(tracks: Track[], index = 0, shuffle = get().shuffle): void {
     if (!tracks.length) return;
     // En la sala nadie pisa la cola de los demás: la canción elegida suena a continuación.
-    if (room) return player.addNext(tracks[index]);
+    if (room) return enqueue(tracks[index], "play");
     ordered = tracks;
     const queue = shuffle ? [tracks[index], ...shuffled(tracks.filter((_, i) => i !== index))] : tracks;
     failures = 0;
@@ -235,10 +249,7 @@ export const player = {
   },
 
   addNext(track: Track): void {
-    if (room) {
-      room({ type: "add", track, next: true });
-      return set({ notice: "Sonará a continuación en la sala" });
-    }
+    if (room) return enqueue(track, "next");
     const state = get();
     if (!state.queue.length) return player.play([track]);
     const queue = state.queue.filter((t, i) => i === state.index || t.id !== track.id);
@@ -250,10 +261,7 @@ export const player = {
   },
 
   addToQueue(track: Track) {
-    if (room) {
-      room({ type: "add", track });
-      return set({ notice: "Añadida a la cola de la sala" });
-    }
+    if (room) return enqueue(track, "end");
     const { queue } = get();
     if (!queue.length) return player.play([track]);
     if (queue.some((t) => t.id === track.id)) return set({ notice: "Ya está en la cola" });

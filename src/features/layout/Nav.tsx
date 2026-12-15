@@ -1,8 +1,9 @@
 "use client";
 
-import { Home, Library, Search, User } from "lucide-react";
+import { Home, Library, Radio, Search, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { jam, useJam } from "@/shared/store/jam";
 
 const links = [
   { href: "/", label: "Inicio", icon: Home },
@@ -13,6 +14,7 @@ const links = [
 
 export function Nav() {
   const path = usePathname();
+  const live = useJam((s) => s.id !== null);
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 flex h-16 justify-around bg-page/95 backdrop-blur lg:hidden">
       {links.map(({ href, label, icon: Icon }) => {
@@ -29,6 +31,14 @@ export function Nav() {
           </Link>
         );
       })}
+      <button
+        type="button"
+        onClick={() => jam.setOpen(true)}
+        className={`flex flex-col items-center justify-center gap-1 px-3 text-xs font-bold ${live ? "text-accent" : "text-muted"}`}
+      >
+        <Radio className="size-5" />
+        Juntos
+      </button>
     </nav>
   );
 }

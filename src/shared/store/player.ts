@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { getQueryClient } from "@/core/query/queryClient";
 import { createYouTubePlayer, YT_STATE, type YTPlayer } from "@/core/youtube/iframe";
 import { queueQuery } from "@/shared/api/queries";
-import type { Track } from "@/shared/types";
+import type { JamCommand, JamSnapshot, Track } from "@/shared/types";
 import { library } from "./library";
 
 export type Repeat = "off" | "all" | "one";
@@ -45,6 +45,12 @@ const set = usePlayer.setState;
 let yt: YTPlayer | null = null;
 let mounted = false;
 let failures = 0;
+// Con sala activa, los controles no tocan el reproductor: piden el cambio a la sala y esperan su respuesta.
+let room: ((command: JamCommand) => void) | null = null;
+let lastSnapshot: JamSnapshot | null = null;
+let shouldPlay = true;
+// Si el iframe ya tiene cargada la canción actual de la sala.
+let loaded = false;
 // Orden previo al modo aleatorio, para poder deshacerlo.
 let ordered: Track[] = [];
 
@@ -57,7 +63,8 @@ export function mountPlayer(host: HTMLElement) {
     onReady: (player) => {
       yt = player;
       yt.setVolume(get().volume);
-      if (get().queue.length) load();
+      if (lastSnapshot) sync(lastSnapshot);
+      else if (get().queue.length) load();
       window.setInterval(() => {
         // Recién cargado el video, YouTube aún no tiene tiempos y devuelve undefined.
         if (get().playing) set({ time: player.getCurrentTime() || 0, duration: player.getDuration() || 0 });
@@ -65,11 +72,14 @@ export function mountPlayer(host: HTMLElement) {
     },
     onStateChange: (state) => {
       if (state === YT_STATE.playing) failures = 0;
+      // `loadVideoById` siempre reproduce: si la sala está en pausa, se detiene al arrancar.
+      if (room && state === YT_STATE.playing && !shouldPlay) yt?.pauseVideo();
       if (state === YT_STATE.ended) onEnded();
       else set({ playing: state === YT_STATE.playing || state === YT_STATE.buffering });
     },
     // Video borrado o con la reproducción fuera de YouTube desactivada.
     onError: () => {
+      if (room) return skip();
       failures += 1;
       const stop = failures >= 4 || get().index >= get().queue.length - 1;
       set({
@@ -80,6 +90,48 @@ export function mountPlayer(host: HTMLElement) {
     },
     onLoadError: () => set({ notice: "No se pudo cargar el reproductor de YouTube" }),
   });
+}
+
+/** Pasa a la siguiente de la sala. `from` evita que dos oyentes la salten dos veces. */
+function skip() {
+  const { index, queue } = get();
+  if (index < queue.length - 1) room?.({ type: "jump", index: index + 1, from: index });
+  else room?.({ type: "pause", position: 0 });
+}
+
+function position() {
+  return yt?.getCurrentTime() || 0;
+}
+
+/** Lleva el reproductor local a lo que dice la sala. */
+function sync(snap: JamSnapshot) {
+  lastSnapshot = snap;
+  const before = get().queue[get().index];
+  const track = snap.queue[snap.index];
+  ordered = snap.queue;
+  shouldPlay = snap.playing;
+  set({ queue: snap.queue, index: snap.index, shuffle: false, repeat: "off", notice: null });
+  if (!yt) return;
+  if (!track) {
+    yt.stopVideo();
+    return set({ playing: false, time: 0, duration: 0 });
+  }
+  if (track.id !== before?.id || !loaded) {
+    loaded = true;
+    set({ time: snap.position, duration: 0 });
+    yt.loadVideoById(track.id, snap.position);
+    library.recordPlay(track);
+    return;
+  }
+  const drift = Math.abs(position() - snap.position);
+  if (snap.playing) {
+    if (drift > 1.5) yt.seekTo(snap.position, true);
+    yt.playVideo();
+  } else {
+    yt.pauseVideo();
+    if (drift > 0.5) yt.seekTo(snap.position, true);
+    set({ time: snap.position });
+  }
 }
 
 function load() {
@@ -95,6 +147,7 @@ function load() {
 async function extendQueue() {
   const { queue, index, repeat } = get();
   const last = queue.at(-1);
+  if (room) return;
   // Con una sola canción no hay nada que repetir en la lista: igual se buscan relacionadas.
   if (!last || (repeat !== "off" && queue.length > 1) || index < queue.length - 2) return;
   try {
@@ -113,7 +166,8 @@ async function extendQueue() {
 
 function onEnded() {
   const { repeat, index, queue } = get();
-  if (repeat === "one") {
+  if (room) skip();
+  else if (repeat === "one") {
     yt!.seekTo(0, true);
     yt!.playVideo();
   } else if (index < queue.length - 1) {
@@ -135,8 +189,10 @@ function shuffled(tracks: Track[]) {
 }
 
 export const player = {
-  play(tracks: Track[], index = 0, shuffle = get().shuffle) {
+  play(tracks: Track[], index = 0, shuffle = get().shuffle): void {
     if (!tracks.length) return;
+    // En la sala nadie pisa la cola de los demás: la canción elegida suena a continuación.
+    if (room) return player.addNext(tracks[index]);
     ordered = tracks;
     const queue = shuffle ? [tracks[index], ...shuffled(tracks.filter((_, i) => i !== index))] : tracks;
     failures = 0;
@@ -146,6 +202,7 @@ export const player = {
 
   jumpTo(index: number) {
     if (index < 0 || index >= get().queue.length) return;
+    if (room) return room({ type: "jump", index });
     set({ index, playing: true });
     load();
   },
@@ -153,6 +210,7 @@ export const player = {
   toggle() {
     if (!yt || !get().queue.length) return;
     const current = yt.getPlayerState();
+    if (room) return room({ type: current === YT_STATE.playing || current === YT_STATE.buffering ? "pause" : "resume", position: position() });
     if (current === YT_STATE.playing || current === YT_STATE.buffering) yt.pauseVideo();
     else yt.playVideo();
   },
@@ -171,11 +229,16 @@ export const player = {
 
   seek(seconds: number) {
     if (!yt) return;
+    if (room) return room({ type: "seek", position: seconds });
     yt.seekTo(seconds, true);
     set({ time: seconds });
   },
 
-  addNext(track: Track) {
+  addNext(track: Track): void {
+    if (room) {
+      room({ type: "add", track, next: true });
+      return set({ notice: "Sonará a continuación en la sala" });
+    }
     const state = get();
     if (!state.queue.length) return player.play([track]);
     const queue = state.queue.filter((t, i) => i === state.index || t.id !== track.id);
@@ -187,6 +250,10 @@ export const player = {
   },
 
   addToQueue(track: Track) {
+    if (room) {
+      room({ type: "add", track });
+      return set({ notice: "Añadida a la cola de la sala" });
+    }
     const { queue } = get();
     if (!queue.length) return player.play([track]);
     if (queue.some((t) => t.id === track.id)) return set({ notice: "Ya está en la cola" });
@@ -195,6 +262,7 @@ export const player = {
   },
 
   toggleShuffle() {
+    if (room) return set({ notice: "En la sala el orden es el de la cola" });
     const { queue, index, shuffle } = get();
     const current = queue[index];
     if (!current) return set({ shuffle: !shuffle });
@@ -208,6 +276,7 @@ export const player = {
   },
 
   cycleRepeat() {
+    if (room) return set({ notice: "En la sala no se puede repetir" });
     const order: Repeat[] = ["off", "all", "one"];
     set({ repeat: order[(order.indexOf(get().repeat) + 1) % order.length] });
   },
@@ -221,6 +290,22 @@ export const player = {
 
   notify: (notice: string) => set({ notice }),
   clearNotice: () => set({ notice: null }),
+
+  /** Entra o sale de una sala. `send` es quien habla con el servidor; sin él, vuelve al modo normal. */
+  bindRoom(send: ((command: JamCommand) => void) | null) {
+    room = send;
+    lastSnapshot = null;
+    // Si ya suena algo, la primera respuesta de la sala solo corrige la posición en vez de recargar.
+    loaded = !!send && get().queue.length > 0;
+    if (!send) {
+      shouldPlay = true;
+      yt?.stopVideo();
+      set({ queue: [], index: 0, playing: false, expanded: false, time: 0, duration: 0 });
+    }
+  },
+
+  /** Aplica lo que dice la sala. */
+  sync,
 
   close() {
     yt?.stopVideo();

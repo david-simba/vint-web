@@ -33,3 +33,23 @@ export type PlaylistDetail = { title: string; thumbnailUrl: string | null; track
 export type Category = { id: string; title: string };
 export type LyricLine = { timeMs: number; text: string };
 export type ArtistInput = { id: string; name: string };
+
+/** Estado de una sala de escucha compartida, tal como lo envía el servidor. */
+export type JamSnapshot = {
+  id: string;
+  queue: Track[];
+  index: number;
+  playing: boolean;
+  /** Segundos; ya adelantados al momento del envío. */
+  position: number;
+  members: number;
+  rev: number;
+};
+
+export type JamCommand =
+  | { type: "add"; track: Track; next?: boolean }
+  | { type: "jump"; index: number; from?: number }
+  | { type: "pause"; position: number }
+  | { type: "resume"; position: number }
+  | { type: "seek"; position: number }
+  | { type: "remove"; index: number };

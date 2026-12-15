@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { JamDialog } from "@/features/jam/JamDialog";
 import { Nav } from "@/features/layout/Nav";
 import { Shell } from "@/features/layout/Shell";
 import { TopBar } from "@/features/layout/TopBar";
@@ -18,6 +19,7 @@ export default function PlayerLayout({ children }: { children: React.ReactNode }
       <Shell>{children}</Shell>
       <PlayerDock />
       <TrackMenu />
+      <JamDialog />
     </Providers>
   );
 }

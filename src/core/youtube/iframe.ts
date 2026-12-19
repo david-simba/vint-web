@@ -1,5 +1,6 @@
 export type YTPlayer = {
   loadVideoById(id: string, startSeconds?: number): void;
+  cueVideoById(id: string, startSeconds?: number): void;
   playVideo(): void;
   pauseVideo(): void;
   stopVideo(): void;

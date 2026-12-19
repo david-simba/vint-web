@@ -4,6 +4,7 @@ import { createYouTubePlayer, YT_STATE, type YTPlayer } from "@/core/youtube/ifr
 import { queueQuery } from "@/shared/api/queries";
 import type { JamCommand, JamSnapshot, Track } from "@/shared/types";
 import { library } from "./library";
+import { clearSession, readSession, writeSession } from "./session";
 
 export type Repeat = "off" | "all" | "one";
 
@@ -58,13 +59,15 @@ let ordered: Track[] = [];
 export function mountPlayer(host: HTMLElement) {
   if (mounted) return;
   mounted = true;
+  keepSession();
 
   createYouTubePlayer(host, {
     onReady: (player) => {
       yt = player;
       yt.setVolume(get().volume);
       if (lastSnapshot) sync(lastSnapshot);
-      else if (get().queue.length) load();
+      else if (get().playing) load();
+      else cue();
       window.setInterval(() => {
         // Recién cargado el video, YouTube aún no tiene tiempos y devuelve undefined.
         if (get().playing) set({ time: player.getCurrentTime() || 0, duration: player.getDuration() || 0 });
@@ -155,6 +158,42 @@ function load() {
   yt?.loadVideoById(track.id);
   library.recordPlay(track);
   void extendQueue();
+}
+
+/** Deja la canción lista en su minuto, sin reproducir: es lo que se recupera al recargar. */
+function cue() {
+  const track = get().queue[get().index];
+  if (!track) return;
+  yt?.cueVideoById(track.id, get().time);
+  void extendQueue();
+}
+
+/** Recupera lo que sonaba y lo sigue guardando. En una sala manda la sala y no se toca lo guardado. */
+function keepSession() {
+  const saved = readSession();
+  // Tras recargar dentro de una sala, su cola llega del servidor.
+  if (saved && !room && !get().queue.length && !sessionStorage.getItem("vint:jam")) {
+    const { ordered: before, ...state } = saved;
+    ordered = before;
+    set(state);
+  }
+  const save = () => {
+    const { queue, index, time, duration, volume, shuffle, repeat } = get();
+    if (!room && queue.length) writeSession({ queue, index, time, duration, volume, shuffle, repeat, ordered });
+  };
+  usePlayer.subscribe((s, prev) => {
+    const changed =
+      s.queue !== prev.queue ||
+      s.index !== prev.index ||
+      s.volume !== prev.volume ||
+      s.shuffle !== prev.shuffle ||
+      s.repeat !== prev.repeat ||
+      s.playing !== prev.playing ||
+      // El tiempo avanza cuatro veces por segundo: basta con guardarlo cada cinco.
+      Math.floor(s.time / 5) !== Math.floor(prev.time / 5);
+    if (changed) save();
+  });
+  window.addEventListener("pagehide", save);
 }
 
 /** Cuando queda poco en la cola, añade recomendaciones para que la música no se corte. */
@@ -316,6 +355,7 @@ export const player = {
   sync,
 
   close() {
+    clearSession();
     yt?.stopVideo();
     set({ queue: [], index: 0, playing: false, expanded: false, time: 0, duration: 0 });
   },

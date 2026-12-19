@@ -1,8 +1,9 @@
 "use client";
 
-import { ListEnd, ListPlus, ListStart, Plus, Trash2, User } from "lucide-react";
+import { ListEnd, ListPlus, ListStart, Plus, Share2, Trash2, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { share, songPath } from "@/shared/lib/share";
 import { library, useLibrary } from "@/shared/store/library";
 import { player } from "@/shared/store/player";
 import { closeTrackMenu, useTrackMenu, type TrackMenuTarget } from "@/shared/store/trackMenu";
@@ -14,7 +15,7 @@ export function TrackMenu() {
   return current && <Menu key={current.track.id} {...current} />;
 }
 
-function Menu({ track, playlistId }: TrackMenuTarget) {
+function Menu({ track, playlistId, queued }: TrackMenuTarget) {
   const [picking, setPicking] = useState(false);
   const playlists = useLibrary((s) => s.playlists);
   const router = useRouter();
@@ -60,14 +61,21 @@ function Menu({ track, playlistId }: TrackMenuTarget) {
           </>
         ) : (
           <>
-            <button type="button" className={item} onClick={run(() => player.addNext(track))}>
-              <ListStart className="size-5" /> Reproducir a continuación
-            </button>
-            <button type="button" className={item} onClick={run(() => player.addToQueue(track))}>
-              <ListEnd className="size-5" /> Añadir a la cola
-            </button>
+            {!queued && (
+              <>
+                <button type="button" className={item} onClick={run(() => player.addNext(track))}>
+                  <ListStart className="size-5" /> Reproducir a continuación
+                </button>
+                <button type="button" className={item} onClick={run(() => player.addToQueue(track))}>
+                  <ListEnd className="size-5" /> Añadir a la cola
+                </button>
+              </>
+            )}
             <button type="button" className={item} onClick={() => setPicking(true)}>
               <Plus className="size-5" /> Añadir a una playlist
+            </button>
+            <button type="button" className={item} onClick={run(() => void share(songPath(track)))}>
+              <Share2 className="size-5" /> Compartir
             </button>
             {track.artistId && (
               <button

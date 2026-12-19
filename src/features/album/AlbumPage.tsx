@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { albumQuery } from "./queries";
 import { Check, Plus } from "lucide-react";
 import { useParams } from "next/navigation";
+import { ShareButton } from "@/shared/components/ShareButton";
 import { CollectionHeader } from "@/shared/components/CollectionHeader";
 import { TrackList } from "@/shared/components/tracks/TrackList";
 import { Button } from "@/shared/components/ui/Button";
@@ -31,6 +32,7 @@ export function AlbumPage() {
         >
           {saved ? <Check className="size-4" /> : <Plus className="size-4" />} {saved ? "Guardado" : "Guardar"}
         </Button>
+        <ShareButton path={`/album/${id}`} />
       </CollectionHeader>
       <TrackList tracks={tracks} />
     </>

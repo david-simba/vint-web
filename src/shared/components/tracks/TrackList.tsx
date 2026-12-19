@@ -13,10 +13,13 @@ import { FavoriteButton } from "./FavoriteButton";
 export function TrackList({
   tracks,
   playlistId,
+  queued,
   onPlay = (i) => player.play(tracks, i),
 }: {
   tracks: Track[];
   playlistId?: string;
+  /** La lista es la cola: sus canciones no se pueden volver a encolar. */
+  queued?: boolean;
   onPlay?: (index: number) => void;
 }) {
   const current = useCurrentTrack();
@@ -44,7 +47,7 @@ export function TrackList({
             </button>
             <span className="hidden text-sm text-muted tabular-nums @lg:block">{track.durationText}</span>
             <FavoriteButton track={track} />
-            <IconButton label={`Más opciones de ${track.title}`} onClick={() => openTrackMenu({ track, playlistId })}>
+            <IconButton label={`Más opciones de ${track.title}`} onClick={() => openTrackMenu({ track, playlistId, queued })}>
               <EllipsisVertical className="size-5 text-muted" />
             </IconButton>
           </li>

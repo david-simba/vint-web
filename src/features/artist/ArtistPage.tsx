@@ -5,6 +5,7 @@ import { artistQuery, artistSongsQuery, discographyQuery } from "./queries";
 import { Check, Plus, Radio, Shuffle } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { ShareButton } from "@/shared/components/ShareButton";
 import { CollectionHeader } from "@/shared/components/CollectionHeader";
 import { AlbumCard } from "@/shared/components/cards/Card";
 import { TrackList } from "@/shared/components/tracks/TrackList";
@@ -50,6 +51,7 @@ function ArtistView({ id }: { id: string }) {
         <Button disabled={play.isPending} onClick={() => play.mutate(() => api.artistRadio(id))}>
           <Radio className="size-4" /> Radio
         </Button>
+        <ShareButton path={`/artist/${id}`} />
       </CollectionHeader>
       {artist.subtitle && <p className="line-clamp-3 text-sm text-muted">{artist.subtitle}</p>}
 

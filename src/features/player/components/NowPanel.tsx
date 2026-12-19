@@ -61,7 +61,7 @@ export function NowPanel({ track, className = "" }: { track?: Track; className?:
                     Ver la cola
                   </button>
                 </div>
-                <TrackList tracks={next} onPlay={(i) => player.jumpTo(index + 1 + i)} />
+                <TrackList queued tracks={next} onPlay={(i) => player.jumpTo(index + 1 + i)} />
               </div>
             )}
           </div>

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Track } from "@/shared/types";
 
-export type TrackMenuTarget = { track: Track; playlistId?: string };
+export type TrackMenuTarget = { track: Track; playlistId?: string; queued?: boolean };
 
 export const useTrackMenu = create<{ target: TrackMenuTarget | null }>()(() => ({ target: null }));
 

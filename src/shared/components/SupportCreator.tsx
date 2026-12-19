@@ -32,11 +32,11 @@ export function SupportCreator({ compact, className = "" }: { compact?: boolean;
     );
   }
   return (
-    <div className={`max-w-sm ${className}`}>
-      <a href="/app" target="_blank" rel="noopener" className={`mb-4 ${buttonStyle()}`}>
+    <div className={`flex flex-col gap-3 ${className}`}>
+      <a href="/app" target="_blank" rel="noopener" className={`justify-center ${buttonStyle()}`}>
         <Smartphone className="size-4" /> Descargar la app
       </a>
-      <div className="rounded-2xl bg-surface p-5">
+      <div className="rounded-3xl bg-surface p-5">
         <p className="font-extrabold tracking-tight">Apoya al creador</p>
         <p className="mt-1 text-sm text-muted">Vint es gratis y lo hace una sola persona. Si te gusta, invítame un café.</p>
         <div className="mt-4 flex flex-wrap gap-2">

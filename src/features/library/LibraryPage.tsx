@@ -2,8 +2,7 @@
 
 import { Download, Heart, Plus } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlbumCard, ArtistCard, Card } from "@/shared/components/cards/Card";
 import { Grid } from "@/shared/components/cards/Grid";
 import { Button } from "@/shared/components/ui/Button";
@@ -18,7 +17,10 @@ type Tab = "playlists" | "albums" | "artists";
 export function LibraryPage() {
   const lib = useLibrary();
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("playlists");
+  // La pestaña va en la URL para poder enlazarla desde el perfil.
+  const param = useSearchParams().get("tab");
+  const tab: Tab = param === "albums" || param === "artists" ? param : "playlists";
+  const setTab = (next: Tab) => window.history.replaceState(null, "", `/library?tab=${next}`);
 
   const create = () => {
     const id = createPlaylist();

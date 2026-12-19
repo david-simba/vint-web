@@ -2,9 +2,10 @@
 
 import { Check, Copy, LogOut, Radio, Share2, Users, X } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/shared/components/ui/Button";
+import { Button, buttonStyle } from "@/shared/components/ui/Button";
 import { IconButton } from "@/shared/components/ui/IconButton";
-import { jam, jamLink, useJam } from "@/shared/store/jam";
+import { HttpError } from "@/core/http/httpError";
+import { jam, jamCode, jamLink, useJam } from "@/shared/store/jam";
 import { player } from "@/shared/store/player";
 
 /** Abre la ventana de la sala: crear una, o compartir y salir de la actual. */
@@ -62,7 +63,7 @@ function Panel() {
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-extrabold tracking-tight">Escuchar juntos</h2>
             <p className="text-sm text-muted">
-              {id ? "Todos oyen lo mismo al mismo tiempo y todos pueden añadir canciones." : "Invita a alguien con un enlace y escuchen la misma música a la vez."}
+              {id ? "Todos oyen lo mismo al mismo tiempo y todos pueden añadir canciones." : "Escuchen la misma música a la vez. Invita con un enlace o un código."}
             </p>
           </div>
           <IconButton label="Cerrar" onClick={close}>
@@ -75,6 +76,9 @@ function Panel() {
             <p className="mt-5 flex items-center gap-2 text-sm font-semibold">
               <Users className="size-4 text-accent" />
               {status === "connecting" ? "Conectando…" : members === 1 ? "Solo tú por ahora" : `${members} personas escuchando`}
+            </p>
+            <p className="mt-3 text-sm text-muted">
+              Código <span className="ml-1 text-2xl font-extrabold tracking-widest text-ink uppercase select-all">{id}</span>
             </p>
             <div className="mt-2 flex items-center gap-2 rounded-xl bg-raised p-1.5 pl-3">
               <input readOnly value={link} aria-label="Enlace de la sala" onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 bg-transparent text-sm" />
@@ -100,11 +104,69 @@ function Panel() {
             </div>
           </>
         ) : (
-          <Button primary disabled={busy} onClick={create} className="mt-5 w-full justify-center">
-            {busy ? "Creando la sala…" : "Crear sala e invitar"}
-          </Button>
+          <>
+            <Button primary disabled={busy} onClick={create} className="mt-5 w-full justify-center">
+              {busy ? "Creando la sala…" : "Crear sala e invitar"}
+            </Button>
+            <div aria-hidden className="my-4 flex items-center gap-3 text-xs text-muted">
+              <span className="h-px flex-1 bg-ink/10" />o<span className="h-px flex-1 bg-ink/10" />
+            </div>
+            <JoinForm />
+          </>
         )}
       </div>
     </dialog>
+  );
+}
+
+/** Entrar a la sala de otra persona, como en la app de Android. */
+function JoinForm() {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const join = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const code = jamCode(text);
+    if (!code) return setError("Ese código no es válido");
+    setBusy(true);
+    setError(null);
+    try {
+      await jam.join(code);
+    } catch (cause) {
+      const missing = cause instanceof HttpError && cause.kind === "notFound";
+      setError(missing ? "Esa sala ya no existe" : "No se pudo conectar. Inténtalo de nuevo.");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={join}>
+      <div className="flex items-center gap-2 rounded-full bg-raised p-1.5 pl-4">
+        <input
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(null);
+          }}
+          aria-label="Código o enlace de la sala"
+          placeholder="Código o enlace de la sala"
+          autoCapitalize="none"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck={false}
+          enterKeyHint="go"
+          className="min-w-0 flex-1 bg-transparent text-base outline-none"
+        />
+        <button type="submit" disabled={busy || !text.trim()} className={`px-4! py-2! ${buttonStyle(true)}`}>
+          {busy ? "Entrando…" : "Unirme"}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-center text-sm text-accent">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }

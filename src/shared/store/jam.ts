@@ -22,6 +22,12 @@ let lastRev = 0;
 
 export const jamLink = (id: string) => `${location.origin}/jam/${id}`;
 
+/** El código de una sala, tanto si se escribe tal cual como si se pega su enlace. */
+export function jamCode(text: string) {
+  const code = text.trim().toLowerCase().split(/[?#]/)[0].replace(/\/+$/, "").split("/").pop() ?? "";
+  return /^[a-z0-9]{4,12}$/.test(code) ? code : null;
+}
+
 function send(command: JamCommand) {
   const id = useJam.getState().id;
   if (!id) return;

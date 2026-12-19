@@ -14,8 +14,11 @@ export const homePlaylistsQuery = (artists: ArtistInput[]) =>
   queryOptions({
     queryKey: ["home", "playlists", ids(artists)],
     queryFn: ({ signal }) => api.homePlaylists(artists, signal),
-    // El backend repite playlists que comparten varios artistas.
     select: ({ sections }) => ({
-      sections: sections.map((s) => ({ ...s, playlists: [...new Map(s.playlists.map((p) => [p.id, p])).values()] })),
+      sections: sections
+        // "Descubre" ya cierra el inicio con canciones: aquí se repetiría.
+        .filter((s) => s.title !== "Descubre")
+        // El backend repite playlists que comparten varios artistas.
+        .map((s) => ({ ...s, playlists: [...new Map(s.playlists.map((p) => [p.id, p])).values()] })),
     }),
   });

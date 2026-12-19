@@ -25,7 +25,7 @@ export function SearchBox({ className = "" }: { className?: string }) {
       const url = `/search?${next}`;
       if (path === "/search") router.replace(url, { scroll: false });
       else router.push(url);
-    }, 450);
+    }, 600);
     return () => clearTimeout(timer);
   }, [dirty, text, query, path, params, router]);
 

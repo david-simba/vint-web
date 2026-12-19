@@ -5,11 +5,14 @@ import { player, useCurrentTrack, usePlayer } from "@/shared/store/player";
 import { MiniBar } from "./MiniBar";
 import { NowPlaying } from "./NowPlaying";
 import { PlayerBar } from "./PlayerBar";
+import { useTabTitle } from "./useTabTitle";
 
 export function PlayerDock() {
   const track = useCurrentTrack();
   const expanded = usePlayer((s) => s.expanded);
   const notice = usePlayer((s) => s.notice);
+  const playing = usePlayer((s) => s.playing);
+  useTabTitle(track && playing ? `${track.title} · ${track.artist}` : null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

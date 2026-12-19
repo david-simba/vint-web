@@ -23,8 +23,19 @@ export function NowPlaying() {
       role="dialog"
       aria-label="Reproductor"
       style={{ "--tint": tint } as React.CSSProperties}
-      className="fixed inset-0 z-40 flex flex-col bg-page bg-linear-to-b from-(--tint)/60 to-page"
+      className="fixed inset-0 z-40 flex flex-col bg-page"
     >
+      {/* La portada difuminada llena el fondo; el degradado encima deja el texto legible. */}
+      <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
+        {track.albumImageUrl && (
+          <div
+            className="size-full scale-125 bg-cover bg-center opacity-60 blur-3xl saturate-150"
+            style={{ backgroundImage: `url(${JSON.stringify(track.albumImageUrl)})` }}
+          />
+        )}
+        <div className="absolute inset-0 bg-linear-to-b from-(--tint)/50 via-page/60 to-page" />
+      </div>
+
       <div className="flex h-16 shrink-0 items-center justify-end px-3 lg:absolute lg:top-0 lg:right-0">
         <IconButton label="Volver al mini reproductor" onClick={() => player.setExpanded(false)}>
           <X />
@@ -53,7 +64,7 @@ export function NowPlaying() {
             <Lyrics key={track.id} track={track} />
           ) : (
             // Saltar dentro de la cola no la rehace.
-            <TrackList tracks={queue.slice(index)} onPlay={(i) => player.jumpTo(index + i)} />
+            <TrackList queued tracks={queue.slice(index)} onPlay={(i) => player.jumpTo(index + i)} />
           )}
         </div>
       </div>

@@ -12,6 +12,9 @@ import { Empty, ErrorState } from "@/shared/components/ui/States";
 const SCROLL_MS = 600;
 const ACTIVE_OFFSET = 120;
 const RESUME_MS = 3000;
+// Lo que ocupa el desvanecido arriba y abajo: ahí una línea ya no se lee.
+const FADE_TOP = 56;
+const FADE_BOTTOM = 72;
 
 const fade = (top: number, bottom: number) => {
   const mask = `linear-gradient(transparent, #000 ${top}px, #000 calc(100% - ${bottom}px), transparent)`;
@@ -55,6 +58,31 @@ function useGlide(index: number, offset: number, paused = false) {
   return box;
 }
 
+/** Si, mientras la persona desliza, la línea actual dejó de verse. */
+function useLostLine(box: React.RefObject<HTMLDivElement | null>, index: number, paused: boolean) {
+  const [lost, setLost] = useState(false);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !paused) return;
+    const check = () => {
+      const line = el.querySelector<HTMLElement>(`[data-line="${index}"]`);
+      if (!line) return setLost(false);
+      const middle = line.offsetTop + line.offsetHeight / 2 - el.scrollTop;
+      setLost(middle < FADE_TOP || middle > el.clientHeight - FADE_BOTTOM);
+    };
+    // También al cambiar de verso, aunque nadie deslice.
+    const frame = requestAnimationFrame(check);
+    el.addEventListener("scroll", check, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("scroll", check);
+    };
+  }, [box, index, paused]);
+
+  return paused && lost;
+}
+
 const tone = (i: number, active: number) => (i === active ? "opacity-100" : i > active ? "opacity-55" : "opacity-30");
 
 /** Letra a pantalla completa: tocar una línea salta a ella. */
@@ -65,6 +93,7 @@ export function Lyrics({ track }: { track: Track }) {
   const paused = touched > 0;
   const box = useGlide(active, ACTIVE_OFFSET, paused);
   const hold = () => setTouched((n) => n + 1);
+  const lost = useLostLine(box, active, paused);
 
   useEffect(() => {
     if (!touched) return;
@@ -78,7 +107,7 @@ export function Lyrics({ track }: { track: Track }) {
 
   return (
     <div className="relative">
-      <div ref={box} onWheel={hold} onTouchMove={hold} className="no-scrollbar relative h-[60dvh] overflow-y-auto pt-4 pb-30 lg:h-[calc(var(--np-stack)-4rem)]" style={fade(56, 72)}>
+      <div ref={box} onWheel={hold} onTouchMove={hold} className="no-scrollbar relative h-[60dvh] overflow-y-auto pt-4 pb-30 lg:h-[calc(var(--np-stack)-4rem)]" style={fade(FADE_TOP, FADE_BOTTOM)}>
         {lines.map((line, i) => (
           <button
             key={i}
@@ -97,7 +126,7 @@ export function Lyrics({ track }: { track: Track }) {
           </button>
         ))}
       </div>
-      {paused && active >= 0 && (
+      {lost && (
         <button type="button" onClick={() => setTouched(0)} className="absolute bottom-4 left-1/2 w-max -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-sm font-bold text-page shadow-xl">
           Volver a la línea actual
         </button>

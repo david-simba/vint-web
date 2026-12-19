@@ -6,20 +6,9 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Button, buttonStyle } from "@/shared/components/ui/Button";
 import { Cover } from "@/shared/components/ui/Cover";
 import { Empty } from "@/shared/components/ui/States";
+import { safeCover } from "@/shared/lib/safeCover";
 import { player } from "@/shared/store/player";
 import type { Track } from "@/shared/types";
-
-// El enlace lo puede escribir cualquiera: solo se cargan portadas de donde salen las de verdad.
-const COVER_HOSTS = /(^|\.)(googleusercontent\.com|ytimg\.com|ggpht\.com)$/;
-
-function cover(url: string | null) {
-  try {
-    const parsed = new URL(url ?? "");
-    return parsed.protocol === "https:" && COVER_HOSTS.test(parsed.hostname) ? parsed.href : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Canción recibida por enlace. Exige un clic: sin él, el navegador no deja sonar el audio. */
 export function SongPage() {
@@ -35,7 +24,7 @@ export function SongPage() {
     title: title.slice(0, 200),
     artist: artist.slice(0, 200),
     artistId: params.get("a"),
-    albumImageUrl: cover(params.get("img")),
+    albumImageUrl: safeCover(params.get("img")),
     durationText: params.get("d") ?? "",
   };
 

@@ -7,13 +7,16 @@ import { mountPlayer, player, useCurrentTrack, usePlayer } from "@/shared/store/
 const offscreen = "invisible fixed top-0 -left-[9999px] size-52";
 
 /**
- * YouTube pone el audio y queda detrás de la portada, que es lo que se ve y lo que recibe el mouse.
+ * YouTube pone el audio y queda detrás de la portada; solo se descubre al ver un videoclip.
+ * El mouse lo recibe siempre un botón encima, para que pausar pase por la app (y por la sala).
  * El nodo del iframe nunca se mueve en el DOM (se reiniciaría): solo cambia de posición con CSS.
  */
 export function PlayerVideo() {
   const host = useRef<HTMLDivElement>(null);
   const track = useCurrentTrack();
   const expanded = usePlayer((s) => s.expanded);
+
+  const video = usePlayer((s) => s.clip !== null) && !!track;
 
   useEffect(() => mountPlayer(host.current!), []);
 
@@ -25,11 +28,11 @@ export function PlayerVideo() {
         `${offscreen} lg:visible lg:relative lg:left-0 lg:size-full`;
 
   return (
-    <div className={`overflow-hidden rounded-xl bg-black shadow-2xl ${position}`}>
-      <div ref={host} inert className="size-full" />
+    <div className={`overflow-hidden rounded-xl ${video ? "flex items-center" : "bg-black shadow-2xl"} ${position}`}>
+      <div ref={host} inert className={video ? "aspect-video w-full overflow-hidden rounded-xl bg-black shadow-2xl" : "size-full"} />
       {track && (
-        <button type="button" onClick={player.toggle} aria-label="Reproducir o pausar desde la portada" className="absolute inset-0">
-          <Cover src={track.albumImageUrl} className="size-full rounded-none!" />
+        <button type="button" onClick={player.toggle} aria-label="Reproducir o pausar" className="absolute inset-0">
+          {!video && <Cover src={track.albumImageUrl} className="size-full rounded-none!" />}
         </button>
       )}
     </div>

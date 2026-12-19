@@ -7,6 +7,8 @@ import { IconButton } from "@/shared/components/ui/IconButton";
 import { Tabs } from "@/shared/components/ui/Tabs";
 import { useCoverColor } from "@/shared/lib/coverColor";
 import { player, useCurrentTrack, usePlayer } from "@/shared/store/player";
+import { Empty } from "@/shared/components/ui/States";
+import { ClipButton } from "./ClipButton";
 import { Controls } from "./Controls";
 import { Lyrics } from "./Lyrics";
 import { SeekBar } from "./SeekBar";
@@ -16,6 +18,7 @@ export function NowPlaying() {
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
   const tab = usePlayer((s) => s.tab);
+  const watching = usePlayer((s) => s.clip !== null);
   const tint = useCoverColor(track.albumImageUrl);
 
   return (
@@ -36,7 +39,8 @@ export function NowPlaying() {
         <div className="absolute inset-0 bg-linear-to-b from-(--tint)/50 via-page/60 to-page" />
       </div>
 
-      <div className="flex h-16 shrink-0 items-center justify-end px-3 lg:absolute lg:top-0 lg:right-0">
+      <div className="flex h-16 shrink-0 items-center justify-end gap-3 px-3 lg:absolute lg:top-0 lg:right-0">
+        <ClipButton track={track} className="mr-auto lg:mr-0" />
         <IconButton label="Volver al mini reproductor" onClick={() => player.setExpanded(false)}>
           <X />
         </IconButton>
@@ -60,7 +64,9 @@ export function NowPlaying() {
 
         <div className="mt-6 lg:mt-0 lg:h-(--np-stack) lg:overflow-y-auto">
           <Tabs tabs={[["lyrics", "Letra"], ["queue", "A continuación"]]} value={tab} onChange={(t) => player.setExpanded(true, t)} />
-          {tab === "lyrics" ? (
+          {tab === "lyrics" && watching ? (
+            <Empty>La letra vuelve al salir del videoclip.</Empty>
+          ) : tab === "lyrics" ? (
             <Lyrics key={track.id} track={track} />
           ) : (
             // Saltar dentro de la cola no la rehace.

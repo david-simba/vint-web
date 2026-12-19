@@ -5,6 +5,7 @@ import { useCoverColor } from "@/shared/lib/coverColor";
 import { player, usePlayer } from "@/shared/store/player";
 import type { Track } from "@/shared/types";
 import { LyricsCard } from "@/features/player/components/Lyrics";
+import { ClipButton } from "@/features/player/components/ClipButton";
 import { PlayerVideo } from "@/features/player/components/PlayerVideo";
 import { FavoriteButton } from "@/shared/components/tracks/FavoriteButton";
 import { TrackList } from "@/shared/components/tracks/TrackList";
@@ -18,6 +19,7 @@ export function NowPanel({ track, className = "" }: { track?: Track; className?:
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);
   const tint = useCoverColor(track?.albumImageUrl);
+  const watching = usePlayer((s) => s.clip !== null);
   const next = queue.slice(index + 1, index + 6);
 
   return (
@@ -30,7 +32,12 @@ export function NowPanel({ track, className = "" }: { track?: Track; className?:
           : "contents"
       }
     >
-      {track && <p className="hidden h-14 shrink-0 items-center px-4 font-extrabold tracking-tight lg:flex">Sonando ahora</p>}
+      {track && (
+        <div className="hidden h-14 shrink-0 items-center justify-between gap-2 px-4 lg:flex">
+          <p className="truncate font-extrabold tracking-tight">Sonando ahora</p>
+          <ClipButton track={track} />
+        </div>
+      )}
       <div className={track ? "contents lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain" : "contents"}>
         <div className={track ? "contents lg:mx-auto lg:block lg:aspect-square lg:w-[min(calc(100%-2rem),50vh)]" : "contents"}>
           <PlayerVideo />
@@ -51,7 +58,8 @@ export function NowPanel({ track, className = "" }: { track?: Track; className?:
               <FavoriteButton track={track} />
             </div>
 
-            <LyricsCard key={track.id} track={track} />
+            {/* La letra va al tiempo de la canción, no al del videoclip. */}
+            {!watching && <LyricsCard key={track.id} track={track} />}
 
             {next.length > 0 && (
               <div className="mt-4 rounded-xl bg-raised p-2">

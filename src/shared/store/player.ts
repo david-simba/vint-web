@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { createBackupPlayer } from "@/core/audio/backup";
 import { getQueryClient } from "@/core/query/queryClient";
 import { createYouTubePlayer, YT_STATE, type YTPlayer } from "@/core/youtube/iframe";
 import { queueQuery } from "@/shared/api/queries";
@@ -19,6 +20,8 @@ type PlayerState = {
   expanded: boolean;
   tab: "lyrics" | "queue";
   volume: number;
+  /** Videoclip que suena en lugar de la canción, si se eligió verlo. */
+  clip: string | null;
   notice: string | null;
 };
 
@@ -34,6 +37,7 @@ export const usePlayer = create<PlayerState>()(() => ({
   expanded: false,
   tab: "lyrics",
   volume: 100,
+  clip: null,
   notice: null,
 }));
 
@@ -43,7 +47,10 @@ const get = usePlayer.getState;
 const set = usePlayer.setState;
 
 // Lo que no se pinta se queda fuera del store.
+// `yt` es el que está sonando: casi siempre YouTube, y el respaldo cuando YouTube rechaza la canción.
 let yt: YTPlayer | null = null;
+let youtube: YTPlayer | null = null;
+let backup: YTPlayer | null = null;
 let mounted = false;
 let failures = 0;
 // Con sala activa, los controles no tocan el reproductor: piden el cambio a la sala y esperan su respuesta.
@@ -61,38 +68,67 @@ export function mountPlayer(host: HTMLElement) {
   mounted = true;
   keepSession();
 
+  // Cada reproductor solo cuenta mientras es el activo: al cambiar, el otro aún avisa que se detuvo.
+  backup = createBackupPlayer({
+    onStateChange: (state) => yt === backup && onState(state),
+    onError: () => yt === backup && giveUp(),
+  });
+
   createYouTubePlayer(host, {
-    onReady: (player) => {
-      yt = player;
+    onReady: (ready) => {
+      yt = youtube = ready;
       yt.setVolume(get().volume);
+      backup!.setVolume(get().volume);
       if (lastSnapshot) sync(lastSnapshot);
       else if (get().playing) load();
       else cue();
       window.setInterval(() => {
         // Recién cargado el video, YouTube aún no tiene tiempos y devuelve undefined.
-        if (get().playing) set({ time: player.getCurrentTime() || 0, duration: player.getDuration() || 0 });
+        if (get().playing) set({ time: yt!.getCurrentTime() || 0, duration: yt!.getDuration() || 0 });
       }, 250);
     },
-    onStateChange: (state) => {
-      if (state === YT_STATE.playing) failures = 0;
-      // `loadVideoById` siempre reproduce: si la sala está en pausa, se detiene al arrancar.
-      if (room && state === YT_STATE.playing && !shouldPlay) yt?.pauseVideo();
-      if (state === YT_STATE.ended) onEnded();
-      else set({ playing: state === YT_STATE.playing || state === YT_STATE.buffering });
-    },
+    onStateChange: (state) => yt === youtube && onState(state),
     // Video borrado o con la reproducción fuera de YouTube desactivada.
     onError: () => {
-      if (room) return skip();
-      failures += 1;
-      const stop = failures >= 4 || get().index >= get().queue.length - 1;
-      set({
-        playing: false,
-        notice: stop ? "No se pudo reproducir" : "Esa canción no está disponible aquí, paso a la siguiente",
-      });
-      if (!stop) player.jumpTo(get().index + 1);
+      if (yt !== youtube) return;
+      const track = get().queue[get().index];
+      // El videoclip falló: se vuelve a la canción.
+      if (get().clip && track) {
+        set({ clip: null, time: 0, duration: 0, notice: "Ese videoclip no se puede ver aquí" });
+        return yt!.loadVideoById(track.id);
+      }
+      if (!track) return;
+      youtube!.stopVideo();
+      yt = backup;
+      yt!.loadVideoById(track.id, get().time);
     },
     onLoadError: () => set({ notice: "No se pudo cargar el reproductor de YouTube" }),
   });
+}
+
+function onState(state: number) {
+  if (state === YT_STATE.playing) failures = 0;
+  // `loadVideoById` siempre reproduce: si la sala está en pausa, se detiene al arrancar.
+  if (room && state === YT_STATE.playing && !shouldPlay) yt?.pauseVideo();
+  if (state === YT_STATE.ended) onEnded();
+  else set({ playing: state === YT_STATE.playing || state === YT_STATE.buffering });
+}
+
+/** Ni YouTube ni el respaldo pudieron con la canción. */
+function giveUp() {
+  if (room) return skip();
+  failures += 1;
+  const stop = failures >= 4 || get().index >= get().queue.length - 1;
+  set({ playing: false, notice: stop ? "No se pudo reproducir" : "No se pudo reproducir esa canción, paso a la siguiente" });
+  if (!stop) player.jumpTo(get().index + 1);
+}
+
+/** Cada canción nueva se intenta primero en YouTube. */
+function backToYouTube() {
+  if (yt !== backup) return;
+  const old = yt!;
+  yt = youtube;
+  old.stopVideo();
 }
 
 /** Pasa a la siguiente de la sala. `from` evita que dos oyentes la salten dos veces. */
@@ -127,8 +163,9 @@ function sync(snap: JamSnapshot) {
   const track = snap.queue[snap.index];
   ordered = snap.queue;
   shouldPlay = snap.playing;
-  set({ queue: snap.queue, index: snap.index, shuffle: false, repeat: "off", notice: null });
+  set({ queue: snap.queue, index: snap.index, clip: null, shuffle: false, repeat: "off", notice: null });
   if (!yt) return;
+  if (track?.id !== before?.id || !loaded) backToYouTube();
   if (!track) {
     yt.stopVideo();
     return set({ playing: false, time: 0, duration: 0 });
@@ -154,7 +191,8 @@ function sync(snap: JamSnapshot) {
 function load() {
   const track = get().queue[get().index];
   if (!track) return;
-  set({ time: 0, duration: 0 });
+  set({ time: 0, duration: 0, clip: null });
+  backToYouTube();
   yt?.loadVideoById(track.id);
   library.recordPlay(track);
   void extendQueue();
@@ -178,8 +216,10 @@ function keepSession() {
     set(state);
   }
   const save = () => {
-    const { queue, index, time, duration, volume, shuffle, repeat } = get();
-    if (!room && queue.length) writeSession({ queue, index, time, duration, volume, shuffle, repeat, ordered });
+    const { queue, index, time, duration, volume, shuffle, repeat, clip } = get();
+    if (room || !queue.length) return;
+    // El minuto de un videoclip no sirve para la canción.
+    writeSession({ queue, index, time: clip ? 0 : time, duration: clip ? 0 : duration, volume, shuffle, repeat, ordered });
   };
   usePlayer.subscribe((s, prev) => {
     const changed =
@@ -328,10 +368,22 @@ export const player = {
     set({ repeat: order[(order.indexOf(get().repeat) + 1) % order.length] });
   },
 
+  /** Cambia entre la canción y su videoclip. Cada uno dura distinto, así que empieza de cero. */
+  toggleClip(videoId: string | null) {
+    const { queue, index, clip } = get();
+    const track = queue[index];
+    const next = clip ? null : videoId;
+    if (!yt || !track || room || next === clip) return;
+    backToYouTube();
+    set({ clip: next, time: 0, duration: 0, playing: true });
+    yt!.loadVideoById(next ?? track.id);
+  },
+
   setExpanded: (expanded: boolean, tab = get().tab) => set({ expanded, tab }),
 
   setVolume(volume: number) {
-    yt?.setVolume(volume);
+    youtube?.setVolume(volume);
+    backup?.setVolume(volume);
     set({ volume });
   },
 
@@ -343,11 +395,12 @@ export const player = {
     room = send;
     lastSnapshot = null;
     // Si ya suena algo, la primera respuesta de la sala solo corrige la posición en vez de recargar.
-    loaded = !!send && get().queue.length > 0;
+    loaded = !!send && get().queue.length > 0 && !get().clip;
     if (!send) {
       shouldPlay = true;
+      backToYouTube();
       yt?.stopVideo();
-      set({ queue: [], index: 0, playing: false, expanded: false, time: 0, duration: 0 });
+      set({ queue: [], index: 0, playing: false, expanded: false, time: 0, duration: 0, clip: null });
     }
   },
 
@@ -356,7 +409,8 @@ export const player = {
 
   close() {
     clearSession();
+    backToYouTube();
     yt?.stopVideo();
-    set({ queue: [], index: 0, playing: false, expanded: false, time: 0, duration: 0 });
+    set({ queue: [], index: 0, playing: false, expanded: false, time: 0, duration: 0, clip: null });
   },
 };

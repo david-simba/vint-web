@@ -31,6 +31,8 @@ export const api = {
   queue: (videoId: string, signal?: Signal) => http<{ tracks: Track[] }>(`/queue/${enc(videoId)}`, { signal }),
   lyrics: (title: string, artist: string, signal?: Signal) =>
     http<{ lines: LyricLine[] }>(`/lyrics?title=${enc(title)}&artist=${enc(artist)}`, { signal }),
+  video: (title: string, artist: string, signal?: Signal) =>
+    http<{ videoId: string | null }>(`/video?title=${enc(title)}&artist=${enc(artist)}`, { signal }),
   explore: (signal?: Signal) => http<{ categories: Category[] }>("/explore", { signal }),
   category: (id: string, signal?: Signal) =>
     http<{ title: string; playlists: PlaylistSummary[] }>(`/explore/${enc(id)}`, { signal }),

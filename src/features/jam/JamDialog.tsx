@@ -52,7 +52,7 @@ function Panel() {
       }}
       onClose={close}
       onClick={(e) => e.target === e.currentTarget && close()}
-      aria-label="Escuchar juntos"
+      aria-label="Vint Jam"
       className="m-auto w-[min(26rem,92vw)] rounded-2xl bg-surface p-0 text-ink backdrop:bg-black/70"
     >
       <div className="p-5">
@@ -61,7 +61,7 @@ function Panel() {
             <Radio className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-extrabold tracking-tight">Escuchar juntos</h2>
+            <h2 className="text-xl font-extrabold tracking-tight">Vint Jam</h2>
             <p className="text-sm text-muted">
               {id ? "Todos oyen lo mismo al mismo tiempo y todos pueden añadir canciones." : "Escuchen la misma música a la vez. Invita con un enlace o un código."}
             </p>

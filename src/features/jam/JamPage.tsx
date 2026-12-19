@@ -56,7 +56,7 @@ export function JamPage() {
 
   return (
     <Card
-      title="Te invitaron a escuchar juntos"
+      title="Te invitaron a un Jam"
       text={room.members > 0 ? `${room.members} ${room.members === 1 ? "persona está" : "personas están"} escuchando ahora.` : "La sala está esperando a que alguien entre."}
     >
       {track && (

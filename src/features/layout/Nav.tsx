@@ -37,7 +37,7 @@ export function Nav() {
         className={`flex flex-col items-center justify-center gap-1 px-3 text-xs font-bold ${live ? "text-accent" : "text-muted"}`}
       >
         <Radio className="size-5" />
-        Juntos
+        Jam
       </button>
     </nav>
   );

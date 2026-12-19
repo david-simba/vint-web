@@ -11,11 +11,11 @@ export function JamButton() {
     <button
       type="button"
       onClick={() => jam.setOpen(true)}
-      title="Escuchar juntos"
+      title="Vint Jam"
       className={`flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold hover:scale-105 ${live ? "bg-accent text-ink" : "bg-raised"}`}
     >
       <Radio className="size-4" />
-      {live ? `En sala · ${members || 1}` : "Escuchar juntos"}
+      {live ? `Jam · ${members || 1}` : "Vint Jam"}
     </button>
   );
 }

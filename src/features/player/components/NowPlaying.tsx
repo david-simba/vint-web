@@ -7,6 +7,7 @@ import { TrackList } from "@/shared/components/tracks/TrackList";
 import { Cover } from "@/shared/components/ui/Cover";
 import { IconButton } from "@/shared/components/ui/IconButton";
 import { Tabs } from "@/shared/components/ui/Tabs";
+import { useBackClose } from "@/shared/lib/backClose";
 import { useCoverColor } from "@/shared/lib/coverColor";
 import { player, useCurrentTrack, usePlayer } from "@/shared/store/player";
 import { Empty } from "@/shared/components/ui/States";
@@ -42,6 +43,9 @@ export function NowPlaying() {
   const [reading, setReading] = useState(false);
   const [all, setAll] = useState(false);
   const next = queue.slice(index + 1);
+  // En celular, "atrás" cierra primero la letra y después el reproductor.
+  useBackClose(1, !wide, () => player.setExpanded(false));
+  useBackClose(2, !wide && reading && !watching, () => setReading(false));
 
   return (
     <div

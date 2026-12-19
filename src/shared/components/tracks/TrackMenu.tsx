@@ -2,6 +2,7 @@
 
 import { ListEnd, ListPlus, ListStart, Plus, Share2, Trash2, User } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { leaveLayer } from "@/shared/lib/backClose";
 import { useState } from "react";
 import { share, songPath } from "@/shared/lib/share";
 import { library, useLibrary } from "@/shared/store/library";
@@ -83,7 +84,9 @@ function Menu({ track, playlistId, queued }: TrackMenuTarget) {
                 className={item}
                 onClick={run(() => {
                   player.setExpanded(false);
-                  router.push(`/artist/${track.artistId}`);
+                  const href = `/artist/${track.artistId}`;
+                  if (leaveLayer()) router.replace(href);
+                  else router.push(href);
                 })}
               >
                 <User className="size-5" /> Ver artista

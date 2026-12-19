@@ -24,7 +24,7 @@ export function QuickPicks() {
       {picks.map((p) => (
         <Link key={p.href} href={p.href} className="flex h-14 items-center gap-3 overflow-hidden rounded-lg bg-ink/8 pr-2 hover:bg-ink/15">
           {p.heart ? (
-            <span className="grid size-14 shrink-0 place-items-center bg-linear-to-br from-accent to-sun text-page">
+            <span className="grid size-14 shrink-0 place-items-center bg-accent text-ink">
               <Heart className="size-5 fill-current" />
             </span>
           ) : (

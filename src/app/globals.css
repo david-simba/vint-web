@@ -8,7 +8,7 @@
   --color-muted: #a8a4a0;
 
   /* El degradado del colibrí: rojo a mandarina. */
-  --color-accent: #ff4d55;
+  --color-accent: #cc4444;
   --color-sun: #ff8a3d;
 
   /* La paleta vintage de la app. */
@@ -80,7 +80,7 @@ button {
 
 ::selection {
   background: var(--color-accent);
-  color: var(--color-page);
+  color: var(--color-ink);
 }
 
 /* Barra de progreso y de volumen: línea fina; el punto aparece al acercarse. */
@@ -148,7 +148,7 @@ button {
 .vinyl {
   background:
     radial-gradient(circle, #101014 0 3%, transparent 3.5%),
-    radial-gradient(circle, var(--tint, #ff4d55) 0 19%, transparent 19.5%),
+    radial-gradient(circle, var(--tint, #cc4444) 0 19%, transparent 19.5%),
     repeating-radial-gradient(circle, #0a0a0c 0 2px, #222228 3px, #0a0a0c 4px);
 }
 

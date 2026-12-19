@@ -4,7 +4,7 @@ export function Cover({ src, className = "", round = false }: { src: string | nu
   const shape = `${round ? "rounded-full" : "rounded-lg"} ${className}`;
   if (!src) {
     return (
-      <span className={`grid place-items-center bg-linear-to-br from-accent to-sun text-page ${shape}`}>
+      <span className={`grid place-items-center bg-accent text-ink ${shape}`}>
         <Music className="size-1/3" />
       </span>
     );

@@ -85,7 +85,7 @@ export function JamPage() {
 function Card({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center">
-      <span className="grid size-16 place-items-center rounded-full bg-linear-to-br from-accent to-sun text-page">
+      <span className="grid size-16 place-items-center rounded-full bg-accent text-ink">
         <Radio className="size-7" />
       </span>
       <h1 className="mt-5 text-3xl font-extrabold tracking-tight">{title}</h1>

@@ -80,7 +80,7 @@ export function LibraryPanel({ className = "" }: { className?: string }) {
         {show("playlists") && (
           <li>
             <Link href="/library/favorites" title="Favoritos" className={row(path === "/library/favorites")}>
-              <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-linear-to-br from-accent to-sun text-page">
+              <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-accent text-ink">
                 <Heart className="size-5 fill-current" />
               </span>
               <span className="hidden min-w-0 xl:block">

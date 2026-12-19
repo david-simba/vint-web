@@ -9,7 +9,7 @@ export function TrackCard({ track, onPlay }: { track: Track; onPlay: () => void 
         <Cover src={track.albumImageUrl} className="aspect-square w-full" />
         <span
           aria-hidden
-          className="absolute right-2 bottom-2 grid size-11 translate-y-1 place-items-center rounded-full bg-linear-to-br from-accent to-sun text-page opacity-0 shadow-lg transition group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="absolute right-2 bottom-2 grid size-11 translate-y-1 place-items-center rounded-full bg-accent text-ink opacity-0 shadow-lg transition group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:opacity-100"
         >
           <Play className="size-5 fill-current" />
         </span>

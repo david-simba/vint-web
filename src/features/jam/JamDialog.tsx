@@ -56,7 +56,7 @@ function Panel() {
     >
       <div className="p-5">
         <div className="flex items-start gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-linear-to-br from-accent to-sun text-page">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-ink">
             <Radio className="size-5" />
           </span>
           <div className="min-w-0 flex-1">

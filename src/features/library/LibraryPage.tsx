@@ -40,7 +40,7 @@ export function LibraryPage() {
               <Download className="size-4" /> Importar
             </Link>
           </div>
-          <Link href="/library/favorites" className="mb-6 flex items-center gap-4 rounded-2xl bg-linear-to-r from-accent to-sun p-4 text-page hover:brightness-110">
+          <Link href="/library/favorites" className="mb-6 flex items-center gap-4 rounded-2xl bg-accent p-4 text-ink hover:brightness-110">
             <span className="grid size-14 place-items-center rounded-xl bg-page text-accent">
               <Heart className="fill-current" />
             </span>

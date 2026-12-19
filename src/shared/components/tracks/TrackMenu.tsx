@@ -54,7 +54,7 @@ function Menu({ track, playlistId, queued }: TrackMenuTarget) {
               }}
             >
               <input name="name" required maxLength={80} placeholder="Nueva playlist" aria-label="Nombre de la nueva playlist" className="min-w-0 flex-1 rounded-xl bg-raised px-3 py-2" />
-              <button type="submit" className="rounded-xl bg-accent px-3 font-semibold text-page">
+              <button type="submit" className="rounded-xl bg-accent px-3 font-semibold text-ink">
                 Crear
               </button>
             </form>

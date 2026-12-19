@@ -29,7 +29,7 @@ export function TopBar() {
           href="/profile"
           aria-label="Perfil"
           title="Perfil"
-          className="grid size-10 place-items-center rounded-full bg-linear-to-br from-accent to-sun font-extrabold text-page hover:scale-105"
+          className="grid size-10 place-items-center rounded-full bg-accent font-extrabold text-ink hover:scale-105"
         >
           {name ? name[0].toUpperCase() : <User className="size-5" />}
         </Link>

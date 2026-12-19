@@ -12,10 +12,11 @@ export type Library = {
   artists: Artist[];
   recent: Track[];
   plays: Record<string, { name: string; count: number }>;
+  hideAppBanner: boolean;
 };
 
 const KEY = "vint:library";
-const EMPTY: Library = { name: "", favorites: [], playlists: [], albums: [], artists: [], recent: [], plays: {} };
+const EMPTY: Library = { name: "", favorites: [], playlists: [], albums: [], artists: [], recent: [], plays: {}, hideAppBanner: false };
 
 const storage: PersistStorage<Library> = {
   getItem(key) {
@@ -42,7 +43,7 @@ export const useLibrary = create<Library & { hydrated: boolean }>()(
     name: KEY,
     storage,
     skipHydration: true,
-    partialize: ({ name, favorites, playlists, albums, artists, recent, plays }) => ({
+    partialize: ({ name, favorites, playlists, albums, artists, recent, plays, hideAppBanner }) => ({
       name,
       favorites,
       playlists,
@@ -50,6 +51,7 @@ export const useLibrary = create<Library & { hydrated: boolean }>()(
       artists,
       recent,
       plays,
+      hideAppBanner,
     }),
   }),
 );
@@ -102,6 +104,7 @@ export const library = {
       return { plays, recent: [track, ...l.recent.filter((t) => t.id !== track.id)].slice(0, 30) };
     });
   },
+  hideAppBanner: () => update({ hideAppBanner: true }),
   clear: () => update(EMPTY),
 };
 

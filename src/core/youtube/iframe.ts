@@ -36,7 +36,8 @@ export function createYouTubePlayer(host: HTMLElement, events: Events) {
     const player: YTPlayer = new window.YT!.Player(target, {
       width: "100%",
       height: "100%",
-      playerVars: { playsinline: 1, rel: 0 },
+      // Sin los controles de YouTube: la app tiene los suyos.
+      playerVars: { playsinline: 1, rel: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3 },
       events: {
         onReady: () => events.onReady(player),
         onStateChange: (e: { data: number }) => events.onStateChange(e.data),

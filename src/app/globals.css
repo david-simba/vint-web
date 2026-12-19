@@ -187,6 +187,8 @@ button {
  */
 :root {
   --np-m: min(calc(100vw - 2rem), 42dvh);
+  /* Alto del videoclip en celular: a todo el ancho; el tope es para el teléfono acostado. */
+  --np-video: min(56.25vw, 60dvh);
   --np-w: max(20rem, min(40vw, 34rem, calc(100dvh - 17rem)));
   --np-gap: 3rem;
   --np-stack: calc(var(--np-w) + 10.75rem);

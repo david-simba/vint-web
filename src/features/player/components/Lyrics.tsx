@@ -86,7 +86,7 @@ function useLostLine(box: React.RefObject<HTMLDivElement | null>, index: number,
 const tone = (i: number, active: number) => (i === active ? "opacity-100" : i > active ? "opacity-55" : "opacity-30");
 
 /** Letra a pantalla completa: tocar una línea salta a ella. */
-export function Lyrics({ track }: { track: Track }) {
+export function Lyrics({ track, fill }: { track: Track; fill?: boolean }) {
   const { lines, active, error, isPending, refetch } = useLyrics(track);
   // Si la persona desliza, el seguimiento espera un momento antes de volver.
   const [touched, setTouched] = useState(0);
@@ -106,8 +106,8 @@ export function Lyrics({ track }: { track: Track }) {
   if (!lines.length) return <Empty>No hay letra sincronizada para esta canción.</Empty>;
 
   return (
-    <div className="relative">
-      <div ref={box} onWheel={hold} onTouchMove={hold} className="no-scrollbar relative h-[60dvh] overflow-y-auto pt-4 pb-30 lg:h-[calc(var(--np-stack)-4rem)]" style={fade(FADE_TOP, FADE_BOTTOM)}>
+    <div className={`relative ${fill ? "h-full" : ""}`}>
+      <div ref={box} onWheel={hold} onTouchMove={hold} className={`no-scrollbar relative overflow-y-auto pt-4 pb-30 ${fill ? "h-full" : "h-[60dvh] lg:h-[calc(var(--np-stack)-4rem)]"}`} style={fade(FADE_TOP, FADE_BOTTOM)}>
         {lines.map((line, i) => (
           <button
             key={i}
@@ -135,8 +135,17 @@ export function Lyrics({ track }: { track: Track }) {
   );
 }
 
-/** Tarjeta del panel derecho: la línea anterior arriba, la actual respira. */
-export function LyricsCard({ track }: { track: Track }) {
+/** Tarjeta con unas pocas líneas: la anterior arriba, la actual respira. */
+export function LyricsCard({
+  track,
+  short,
+  onOpen = () => player.setExpanded(true, "lyrics"),
+}: {
+  track: Track;
+  /** Unas cuatro líneas, para el celular. */
+  short?: boolean;
+  onOpen?: () => void;
+}) {
   const { lines, active } = useLyrics(track);
   const box = useGlide(active - 1, 0);
   if (!lines.length) return null;
@@ -144,11 +153,11 @@ export function LyricsCard({ track }: { track: Track }) {
   return (
     <button
       type="button"
-      onClick={() => player.setExpanded(true, "lyrics")}
+      onClick={onOpen}
       className="mt-4 block w-full rounded-xl bg-[color-mix(in_srgb,var(--tint)_70%,#101014)] p-4 text-left"
     >
       <span className="block text-sm font-extrabold">Letra</span>
-      <div ref={box} className="relative mt-1 block h-60 overflow-hidden" style={fade(active > 1 ? 44 : 0, 52)}>
+      <div ref={box} className={`relative mt-1 block overflow-hidden ${short ? "h-52" : "h-60"}`} style={fade(active > 1 ? (short ? 24 : 44) : 0, short ? 24 : 52)}>
         {lines.map((line, i) => (
           <span
             key={i}
@@ -162,6 +171,7 @@ export function LyricsCard({ track }: { track: Track }) {
         ))}
         <span className="block h-44" />
       </div>
+      {short && <span className="mt-3 inline-block rounded-full bg-ink px-4 py-2 text-xs font-bold text-page">Ver letra completa</span>}
     </button>
   );
 }

@@ -18,6 +18,8 @@ export const useJam = create<JamState>()(() => ({ id: null, status: "off", membe
 const set = useJam.setState;
 const KEY = "vint:jam";
 let source: EventSource | null = null;
+// Identifies this tab: on reconnect the server replaces its stream instead of counting one more.
+const listenerId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 let lastRev = 0;
 
 export const jamLink = (id: string) => `${location.origin}/jam/${id}`;
@@ -50,7 +52,7 @@ function connect(id: string) {
   sessionStorage.setItem(KEY, id);
   player.bindRoom(send);
 
-  const stream = new EventSource(`${API_URL}/jam/${id}/events`);
+  const stream = new EventSource(`${API_URL}/jam/${id}/events?client=${listenerId}`);
   source = stream;
   stream.addEventListener("state", (event) => {
     const snap = JSON.parse((event as MessageEvent<string>).data) as JamSnapshot;
